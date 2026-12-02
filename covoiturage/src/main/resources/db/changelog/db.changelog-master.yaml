@@ -3,3 +3,5 @@ databaseChangeLog:
       file: db/changelog/changes/01-init-schema.sql
   - include:
       file: db/changelog/changes/02-seed-data.sql
+  - include:
+      file: db/changelog/changes/03-create-utilisateurs.sql
