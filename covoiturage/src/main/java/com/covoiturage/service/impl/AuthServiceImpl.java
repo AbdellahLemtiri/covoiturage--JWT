@@ -1,0 +1,100 @@
+package com.covoiturage.service.impl;
+
+import com.covoiturage.dto.request.InscriptionConducteurRequestDto;
+import com.covoiturage.dto.request.InscriptionPassagerRequestDto;
+import com.covoiturage.dto.response.InscriptionResponseDto;
+import com.covoiturage.entity.Conducteur;
+import com.covoiturage.entity.Passager;
+import com.covoiturage.entity.Utilisateur;
+import com.covoiturage.enums.Role;
+import com.covoiturage.exception.BusinessRuleException;
+import com.covoiturage.repository.ConducteurRepository;
+import com.covoiturage.repository.PassagerRepository;
+import com.covoiturage.repository.UtilisateurRepository;
+import com.covoiturage.service.AuthService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class AuthServiceImpl implements AuthService {
+
+    private final UtilisateurRepository utilisateurRepository;
+    private final ConducteurRepository conducteurRepository;
+    private final PassagerRepository passagerRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    @Override
+    public InscriptionResponseDto registerConducteur(InscriptionConducteurRequestDto dto) {
+        if (utilisateurRepository.existsByEmail(dto.email())
+                || conducteurRepository.existsByEmailIgnoreCase(dto.email())) {
+            throw new BusinessRuleException("Un compte avec cet email existe déjà.");
+        }
+
+        if (conducteurRepository.existsByNumeroPermisIgnoreCase(dto.numeroPermis())) {
+            throw new BusinessRuleException("Ce numéro de permis est déjà utilisé.");
+        }
+
+        Conducteur conducteur = Conducteur.builder()
+                .nom(dto.nom())
+                .prenom(dto.prenom())
+                .email(dto.email())
+                .telephone(dto.telephone())
+                .numeroPermis(dto.numeroPermis())
+                .build();
+        Conducteur savedConducteur = conducteurRepository.save(conducteur);
+
+        Utilisateur utilisateur = Utilisateur.builder()
+                .email(dto.email())
+                .motDePasse(passwordEncoder.encode(dto.motDePasse()))
+                .role(Role.CONDUCTEUR)
+                .conducteur(savedConducteur)
+                .build();
+        Utilisateur savedUtilisateur = utilisateurRepository.save(utilisateur);
+
+        return new InscriptionResponseDto(
+                savedUtilisateur.getId(),
+                savedUtilisateur.getEmail(),
+                savedUtilisateur.getRole(),
+                savedConducteur.getId(),
+                savedConducteur.getNom(),
+                savedConducteur.getPrenom()
+        );
+    }
+
+    @Override
+    public InscriptionResponseDto registerPassager(InscriptionPassagerRequestDto dto) {
+        if (utilisateurRepository.existsByEmail(dto.email())
+                || passagerRepository.existsByEmailIgnoreCase(dto.email())) {
+            throw new BusinessRuleException("Un compte avec cet email existe déjà.");
+        }
+
+        Passager passager = Passager.builder()
+                .nom(dto.nom())
+                .prenom(dto.prenom())
+                .email(dto.email())
+                .telephone(dto.telephone())
+                .build();
+        Passager savedPassager = passagerRepository.save(passager);
+
+        Utilisateur utilisateur = Utilisateur.builder()
+                .email(dto.email())
+                .motDePasse(passwordEncoder.encode(dto.motDePasse()))
+                .role(Role.PASSAGER)
+                .passager(savedPassager)
+                .build();
+        Utilisateur savedUtilisateur = utilisateurRepository.save(utilisateur);
+
+        return new InscriptionResponseDto(
+                savedUtilisateur.getId(),
+                savedUtilisateur.getEmail(),
+                savedUtilisateur.getRole(),
+                savedPassager.getId(),
+                savedPassager.getNom(),
+                savedPassager.getPrenom()
+        );
+    }
+}
