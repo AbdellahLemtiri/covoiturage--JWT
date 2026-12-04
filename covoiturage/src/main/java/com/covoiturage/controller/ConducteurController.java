@@ -5,7 +5,6 @@ import com.covoiturage.dto.response.ConducteurResponseDto;
 import com.covoiturage.service.ConducteurService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,12 +16,6 @@ import java.util.List;
 public class ConducteurController {
 
     private final ConducteurService conducteurService;
-
-    @PostMapping
-    public ResponseEntity<ConducteurResponseDto> creat(@Valid @RequestBody ConducteurRequestDto dto) {
-        ConducteurResponseDto created = conducteurService.create(dto);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
-    }
 
     @GetMapping("/{id}")
     public ResponseEntity<ConducteurResponseDto> findById(@PathVariable Long id) {
