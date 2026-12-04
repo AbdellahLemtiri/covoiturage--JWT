@@ -1,0 +1,7 @@
+$kind: http-request
+url: "{{baseUrl}}/conducteurs"
+method: GET
+order: 5000
+headers:
+  - key: Authorization
+    value: Basic eW91c3NlZi5jb25kdWN0ZXVyQGVtYWlsLm1hOnNlY3JldDEyMzQ=

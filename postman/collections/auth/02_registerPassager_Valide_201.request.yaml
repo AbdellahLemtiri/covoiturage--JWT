@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/register/passager"
+method: POST
+order: 2000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "nom": "Bennani",
+      "prenom": "Salma",
+      "email": "salma.passager@email.ma",
+      "motDePasse": "secret1234",
+      "telephone": "0662223344"
+    }

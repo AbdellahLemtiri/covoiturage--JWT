@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/register/passager"
+method: POST
+order: 4000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "nom": "",
+      "prenom": "Salma",
+      "email": "email-invalide",
+      "motDePasse": "123",
+      "telephone": ""
+    }

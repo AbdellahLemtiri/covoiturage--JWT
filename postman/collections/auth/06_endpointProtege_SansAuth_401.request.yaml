@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/conducteurs"
+method: GET
+order: 6000

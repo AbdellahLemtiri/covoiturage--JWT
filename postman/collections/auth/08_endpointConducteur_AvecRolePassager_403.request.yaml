@@ -1,0 +1,7 @@
+$kind: http-request
+url: "{{baseUrl}}/vehicules"
+method: GET
+order: 8000
+headers:
+  - key: Authorization
+    value: Basic c2FsbWEucGFzc2FnZXJAZW1haWwubWE6c2VjcmV0MTIzNA==

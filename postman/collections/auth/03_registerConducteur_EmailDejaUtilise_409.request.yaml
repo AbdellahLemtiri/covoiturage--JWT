@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/register/conducteur"
+method: POST
+order: 3000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "nom": "Alami",
+      "prenom": "Youssef",
+      "email": "youssef.conducteur@email.ma",
+      "motDePasse": "secret1234",
+      "telephone": "0661112233",
+      "numeroPermis": "PERMIS-9002"
+    }
