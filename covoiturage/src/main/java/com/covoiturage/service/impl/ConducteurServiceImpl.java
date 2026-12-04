@@ -3,7 +3,6 @@ package com.covoiturage.service.impl;
 import com.covoiturage.dto.request.ConducteurRequestDto;
 import com.covoiturage.dto.response.ConducteurResponseDto;
 import com.covoiturage.entity.Conducteur;
-import com.covoiturage.entity.Vehicule;
 import com.covoiturage.exception.BusinessRuleException;
 import com.covoiturage.exception.ResourceNotFoundException;
 import com.covoiturage.mapper.ConducteurMapper;

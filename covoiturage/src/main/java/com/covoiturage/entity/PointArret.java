@@ -1,6 +1,5 @@
 package com.covoiturage.entity;
 
-import com.covoiturage.entity.Trajet;
 import jakarta.persistence.*;
 import lombok.*;
 
