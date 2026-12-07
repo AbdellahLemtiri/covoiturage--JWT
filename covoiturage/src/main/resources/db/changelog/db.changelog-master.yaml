@@ -5,3 +5,5 @@ databaseChangeLog:
       file: db/changelog/changes/02-seed-data.sql
   - include:
       file: db/changelog/changes/03-create-utilisateurs.sql
+  - include:
+      file: db/changelog/changes/04-create-refresh-tokens.sql
