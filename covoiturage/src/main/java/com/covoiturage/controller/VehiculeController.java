@@ -56,7 +56,7 @@ public class VehiculeController {
     }
 
     @GetMapping("/conducteur/{conducteurId}")
-    public ResponseEntity<List<VehiculeResponseDto>> findByConducteurId(@PathVariable Long conducteurId) {
-        return ResponseEntity.ok(vehiculeService.findByConducteurId(conducteurId));
+    public List<VehiculeResponseDto> findByConducteurId(@PathVariable Long conducteurId) {
+        return vehiculeService.findByConducteurId(conducteurId);
     }
 }
