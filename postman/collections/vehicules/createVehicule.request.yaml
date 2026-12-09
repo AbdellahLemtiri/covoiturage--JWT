@@ -1,18 +1,19 @@
 $kind: http-request
 url: "{{baseUrl}}/vehicules"
 method: POST
-order: 1000
+order: 2000
 headers:
   - key: Content-Type
     value: application/json
+  - key: Authorization
+    value: "Bearer {{jwtToken}}"
 body:
   type: json
   content: |-
     {
-      "marque": "Toyota",
-      "modele": "Corolla",
-      "immatriculation": "67890-B-26",
-      "couleur": "Gris",
-      "capacite": 4,
-      "conducteurId": 1
+      "marque": "Mercedes",
+      "modele": "Sprinter",
+      "immatriculation": "99999-W-1",
+      "couleur": "Noir",
+      "capacite": 9
     }
