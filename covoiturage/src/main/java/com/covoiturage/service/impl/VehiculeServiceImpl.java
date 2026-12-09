@@ -6,7 +6,9 @@ import com.covoiturage.entity.Conducteur;
 import com.covoiturage.entity.Vehicule;
 import com.covoiturage.exception.BadRequestException;
 import com.covoiturage.exception.BusinessRuleException;
+import com.covoiturage.exception.ForbiddenActionException;
 import com.covoiturage.exception.ResourceNotFoundException;
+import com.covoiturage.exception.UnauthorizedException;
 import com.covoiturage.mapper.VehiculeMapper;
 import com.covoiturage.repository.ConducteurRepository;
 import com.covoiturage.repository.TrajetRepository;
@@ -14,6 +16,8 @@ import com.covoiturage.repository.VehiculeRepository;
 import com.covoiturage.service.VehiculeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,8 +43,7 @@ public class VehiculeServiceImpl implements VehiculeService {
             throw new BusinessRuleException("L'immatriculation est déjà enregistrée");
         }
 
-        Conducteur conducteur = conducteurRepository.findById(dto.conducteurId())
-                .orElseThrow(() -> new ResourceNotFoundException("Conducteur introuvable avec l'identifiant : " + dto.conducteurId()));
+        Conducteur conducteur = getAuthenticatedConducteur();
 
         Vehicule vehicule = vehiculeMapper.toEntity(dto);
         vehicule.setConducteur(conducteur);
@@ -75,8 +78,10 @@ public class VehiculeServiceImpl implements VehiculeService {
             throw new BusinessRuleException("L'immatriculation est déjà utilisée par un autre véhicule");
         }
 
-        Conducteur conducteur = conducteurRepository.findById(dto.conducteurId())
-                .orElseThrow(() -> new ResourceNotFoundException("Conducteur introuvable avec l'identifiant : " + dto.conducteurId()));
+        Conducteur conducteur = getAuthenticatedConducteur();
+        if (!vehicule.getConducteur().getId().equals(conducteur.getId())) {
+            throw new ForbiddenActionException("Vous ne pouvez modifier que vos propres véhicules");
+        }
 
         vehiculeMapper.updateEntityFromDto(dto, vehicule);
         vehicule.setConducteur(conducteur);
@@ -113,6 +118,18 @@ public class VehiculeServiceImpl implements VehiculeService {
     private Vehicule getVehiculeOrThrow(Long id) {
         return vehiculeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Véhicule introuvable avec l'identifiant : " + id));
+    }
+
+    private Conducteur getAuthenticatedConducteur() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getPrincipal())) {
+            throw new UnauthorizedException("Authentification requise");
+        }
+
+        return conducteurRepository.findByEmailIgnoreCase(authentication.getName())
+                .orElseThrow(() -> new ForbiddenActionException(
+                        "L'utilisateur authentifié n'est pas un conducteur"));
     }
 
     private void validerCapacite(Integer capacite) {
