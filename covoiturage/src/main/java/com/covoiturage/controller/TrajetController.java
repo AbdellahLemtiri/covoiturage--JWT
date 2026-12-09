@@ -13,6 +13,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -26,16 +27,20 @@ public class TrajetController {
 
     private final TrajetService trajetService;
 
+    @PreAuthorize("hasRole('CONDUCTEUR')")
     @PostMapping
-    public ResponseEntity<TrajetResponseDto> publierTrajet(@Valid @RequestBody TrajetRequestDto dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(trajetService.create(dto));
+    @ResponseStatus(HttpStatus.CREATED)
+    public TrajetResponseDto publierTrajet(@Valid @RequestBody TrajetRequestDto dto) {
+        return trajetService.create(dto);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<TrajetResponseDto> consulterDetailTrajet(@PathVariable Long id) {
         return ResponseEntity.ok(trajetService.findByIdWithDetails(id));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/search")
     public ResponseEntity<Page<TrajetResponseDto>> rechercherTrajets(
             @RequestParam String depart,
@@ -50,6 +55,7 @@ public class TrajetController {
         return ResponseEntity.ok(trajetService.searchTrajets(depart, arrivee, date, prixMax, placesMin, pageable));
     }
 
+    @PreAuthorize("hasRole('CONDUCTEUR')")
     @GetMapping("/{id}/reservations")
     public ResponseEntity<List<ReservationResponseDto>> consulterReservationsTrajet(
             @PathVariable Long id,
@@ -58,6 +64,7 @@ public class TrajetController {
         return ResponseEntity.ok(trajetService.reservationsTrajet(id, conducteurId));
     }
 
+    @PreAuthorize("hasRole('CONDUCTEUR')")
     @PatchMapping("/{id}/terminer")
     public ResponseEntity<TrajetResponseDto> terminerTrajet(
             @PathVariable Long id,
@@ -66,6 +73,7 @@ public class TrajetController {
         return ResponseEntity.ok(trajetService.terminerTrajet(id, conducteurId));
     }
 
+    @PreAuthorize("hasRole('CONDUCTEUR')")
     @PatchMapping("/{id}/annuler")
     public ResponseEntity<TrajetResponseDto> annulerTrajet(
             @PathVariable Long id,
