@@ -78,18 +78,19 @@ public class VehiculeServiceImpl implements VehiculeService {
 
     @Override
     public VehiculeResponseDto update(Long id, VehiculeRequestDto dto) {
-        validerCapacite(dto.capacite());
         Vehicule vehicule = getVehiculeOrThrow(id);
+        Conducteur conducteur = getAuthenticatedConducteur();
+
+        if (!vehicule.getConducteur().getId().equals(conducteur.getId())) {
+            throw new ForbiddenActionException("Vous ne pouvez modifier que vos propres véhicules");
+        }
+
+        validerCapacite(dto.capacite());
 
         boolean immatPriseParAutre = vehiculeRepository.existsByImmatriculationIgnoreCaseAndIdNot(dto.immatriculation(), id);
         if (immatPriseParAutre) {
             log.warn("Modification véhicule id={} refusée : immatriculation {} déjà utilisée", id, dto.immatriculation());
             throw new BusinessRuleException("L'immatriculation est déjà utilisée par un autre véhicule");
-        }
-
-        Conducteur conducteur = getAuthenticatedConducteur();
-        if (!vehicule.getConducteur().getId().equals(conducteur.getId())) {
-            throw new ForbiddenActionException("Vous ne pouvez modifier que vos propres véhicules");
         }
 
         vehiculeMapper.updateEntityFromDto(dto, vehicule);
