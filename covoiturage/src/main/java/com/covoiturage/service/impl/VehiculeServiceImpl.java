@@ -122,6 +122,12 @@ public class VehiculeServiceImpl implements VehiculeService {
     @Override
     @Transactional(readOnly = true)
     public List<VehiculeResponseDto> findByConducteurId(Long conducteurId) {
+        Conducteur conducteur = getAuthenticatedConducteur();
+
+        if (!conducteur.getId().equals(conducteurId)) {
+            throw new ForbiddenActionException("Vous ne pouvez consulter que vos propres véhicules");
+        }
+
         if (!conducteurRepository.existsById(conducteurId)) {
             throw new ResourceNotFoundException("Conducteur introuvable avec l'identifiant : " + conducteurId);
         }
