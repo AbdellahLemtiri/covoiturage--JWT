@@ -61,6 +61,12 @@ public class GlobalExceptionHandler {
         return buildProblemDetail(HttpStatus.CONFLICT, "Conflit avec une règle métier", ex.getMessage(), request.getRequestURI());
     }
 
+    @ExceptionHandler(UnauthorizedException.class)
+    public ProblemDetail handleUnauthorized(UnauthorizedException ex, HttpServletRequest request) {
+        log.warn("Authentification refusée (401) sur {} : {}", request.getRequestURI(), ex.getMessage());
+        return buildProblemDetail(HttpStatus.UNAUTHORIZED, "Authentification refusée", ex.getMessage(), request.getRequestURI());
+    }
+
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleGenericException(Exception ex, HttpServletRequest request) {
         log.error("Erreur interne (500) sur {} : ", request.getRequestURI(), ex);
