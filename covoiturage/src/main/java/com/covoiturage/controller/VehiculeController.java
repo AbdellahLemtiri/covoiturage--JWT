@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,9 +19,11 @@ public class VehiculeController {
 
     private final VehiculeService vehiculeService;
 
+    @PreAuthorize("hasRole('CONDUCTEUR')")
     @PostMapping
-    public ResponseEntity<VehiculeResponseDto> creat(@Valid @RequestBody VehiculeRequestDto dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(vehiculeService.creat(dto));
+    @ResponseStatus(HttpStatus.CREATED)
+    public VehiculeResponseDto create(@Valid @RequestBody VehiculeRequestDto dto) {
+        return vehiculeService.creat(dto);
     }
 
     @GetMapping("/{id}")
