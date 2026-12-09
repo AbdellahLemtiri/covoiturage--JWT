@@ -40,11 +40,13 @@ public class VehiculeController {
         return vehiculeService.findALl();
     }
 
+    @PreAuthorize("hasRole('CONDUCTEUR')")
     @PutMapping("/{id}")
-    public ResponseEntity<VehiculeResponseDto> update(
+    @ResponseStatus(HttpStatus.OK)
+    public VehiculeResponseDto update(
             @PathVariable Long id,
             @Valid @RequestBody VehiculeRequestDto dto) {
-        return ResponseEntity.ok(vehiculeService.update(id, dto));
+        return vehiculeService.update(id, dto);
     }
 
     @DeleteMapping("/{id}")
