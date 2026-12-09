@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,36 +19,44 @@ public class VehiculeController {
 
     private final VehiculeService vehiculeService;
 
+    @PreAuthorize("hasRole('CONDUCTEUR')")
     @PostMapping
-    public ResponseEntity<VehiculeResponseDto> creat(@Valid @RequestBody VehiculeRequestDto dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(vehiculeService.creat(dto));
+    @ResponseStatus(HttpStatus.CREATED)
+    public VehiculeResponseDto create(@Valid @RequestBody VehiculeRequestDto dto) {
+        return vehiculeService.creat(dto);
     }
 
+    @PreAuthorize("hasRole('CONDUCTEUR')")
     @GetMapping("/{id}")
-    public ResponseEntity<VehiculeResponseDto> findById(@PathVariable Long id) {
-        return ResponseEntity.ok(vehiculeService.findById(id));
+    @ResponseStatus(HttpStatus.OK)
+    public VehiculeResponseDto findById(@PathVariable Long id) {
+        return vehiculeService.findById(id);
     }
 
+    @PreAuthorize("hasRole('CONDUCTEUR')")
+    @ResponseStatus(HttpStatus.OK)
     @GetMapping
-    public ResponseEntity<List<VehiculeResponseDto>> findALl() {
-        return ResponseEntity.ok(vehiculeService.findALl());
+    public List<VehiculeResponseDto> findALl() {
+        return vehiculeService.findALl();
     }
 
+    @PreAuthorize("hasRole('CONDUCTEUR')")
     @PutMapping("/{id}")
-    public ResponseEntity<VehiculeResponseDto> update(
+    @ResponseStatus(HttpStatus.OK)
+    public VehiculeResponseDto update(
             @PathVariable Long id,
             @Valid @RequestBody VehiculeRequestDto dto) {
-        return ResponseEntity.ok(vehiculeService.update(id, dto));
+        return vehiculeService.update(id, dto);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
         vehiculeService.delete(id);
-        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/conducteur/{conducteurId}")
-    public ResponseEntity<List<VehiculeResponseDto>> findByConducteurId(@PathVariable Long conducteurId) {
-        return ResponseEntity.ok(vehiculeService.findByConducteurId(conducteurId));
+    public List<VehiculeResponseDto> findByConducteurId(@PathVariable Long conducteurId) {
+        return vehiculeService.findByConducteurId(conducteurId);
     }
 }

@@ -2,7 +2,6 @@ package com.covoiturage.service;
 
 import com.covoiturage.dto.request.ConducteurRequestDto;
 import com.covoiturage.dto.response.ConducteurResponseDto;
-import com.covoiturage.entity.Conducteur;
 
 import java.util.List;
 
