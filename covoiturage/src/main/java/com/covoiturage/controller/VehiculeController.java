@@ -26,9 +26,11 @@ public class VehiculeController {
         return vehiculeService.creat(dto);
     }
 
+    @PreAuthorize("hasRole('CONDUCTEUR')")
     @GetMapping("/{id}")
-    public ResponseEntity<VehiculeResponseDto> findById(@PathVariable Long id) {
-        return ResponseEntity.ok(vehiculeService.findById(id));
+    @ResponseStatus(HttpStatus.OK)
+    public VehiculeResponseDto findById(@PathVariable Long id) {
+        return vehiculeService.findById(id);
     }
 
     @GetMapping
