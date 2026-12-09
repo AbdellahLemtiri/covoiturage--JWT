@@ -56,7 +56,14 @@ public class VehiculeServiceImpl implements VehiculeService {
     @Override
     @Transactional(readOnly = true)
     public VehiculeResponseDto findById(Long id) {
-        return vehiculeMapper.toResponseDto(getVehiculeOrThrow(id));
+        Vehicule vehicule = getVehiculeOrThrow(id);
+        Conducteur conducteur = getAuthenticatedConducteur();
+
+        if (!vehicule.getConducteur().getId().equals(conducteur.getId())) {
+            throw new ForbiddenActionException("Vous ne pouvez consulter que vos propres vÃ©hicules");
+        }
+
+        return vehiculeMapper.toResponseDto(vehicule);
     }
 
     @Override
