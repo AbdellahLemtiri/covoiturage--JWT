@@ -104,6 +104,11 @@ public class VehiculeServiceImpl implements VehiculeService {
     @Override
     public void delete(Long id) {
         Vehicule vehicule = getVehiculeOrThrow(id);
+        Conducteur conducteur = getAuthenticatedConducteur();
+
+        if (!vehicule.getConducteur().getId().equals(conducteur.getId())) {
+            throw new ForbiddenActionException("Vous ne pouvez supprimer que vos propres véhicules");
+        }
 
         if (trajetRepository.existsByVehiculeId(id)) {
             log.warn("Suppression véhicule id={} refusée : associé à au moins un trajet", id);
