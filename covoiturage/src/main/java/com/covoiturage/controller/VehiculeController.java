@@ -50,9 +50,9 @@ public class VehiculeController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
         vehiculeService.delete(id);
-        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/conducteur/{conducteurId}")
