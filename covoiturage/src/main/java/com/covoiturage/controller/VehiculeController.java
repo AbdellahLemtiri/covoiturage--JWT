@@ -33,9 +33,11 @@ public class VehiculeController {
         return vehiculeService.findById(id);
     }
 
+    @PreAuthorize("hasRole('CONDUCTEUR')")
+    @ResponseStatus(HttpStatus.OK)
     @GetMapping
-    public ResponseEntity<List<VehiculeResponseDto>> findALl() {
-        return ResponseEntity.ok(vehiculeService.findALl());
+    public List<VehiculeResponseDto> findALl() {
+        return vehiculeService.findALl();
     }
 
     @PutMapping("/{id}")
