@@ -2,7 +2,9 @@ package com.covoiturage.controller;
 
 import com.covoiturage.dto.request.InscriptionConducteurRequestDto;
 import com.covoiturage.dto.request.InscriptionPassagerRequestDto;
+import com.covoiturage.dto.request.LoginRequestDto;
 import com.covoiturage.dto.response.InscriptionResponseDto;
+import com.covoiturage.dto.response.LoginResponseDto;
 import com.covoiturage.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,5 +34,11 @@ public class AuthController {
             @Valid @RequestBody InscriptionPassagerRequestDto dto) {
         InscriptionResponseDto response = authService.registerPassager(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponseDto> login(
+            @Valid @RequestBody LoginRequestDto dto) {
+        return ResponseEntity.ok(authService.login(dto));
     }
 }
