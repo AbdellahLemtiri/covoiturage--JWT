@@ -2,15 +2,19 @@ package com.covoiturage.service.impl;
 
 import com.covoiturage.dto.request.InscriptionConducteurRequestDto;
 import com.covoiturage.dto.request.InscriptionPassagerRequestDto;
+import com.covoiturage.dto.request.LoginRequestDto;
 import com.covoiturage.dto.response.InscriptionResponseDto;
+import com.covoiturage.dto.response.LoginResponseDto;
 import com.covoiturage.entity.Conducteur;
 import com.covoiturage.entity.Passager;
 import com.covoiturage.entity.Utilisateur;
 import com.covoiturage.enums.Role;
 import com.covoiturage.exception.BusinessRuleException;
+import com.covoiturage.exception.UnauthorizedException;
 import com.covoiturage.repository.ConducteurRepository;
 import com.covoiturage.repository.PassagerRepository;
 import com.covoiturage.repository.UtilisateurRepository;
+import com.covoiturage.security.JwtService;
 import com.covoiturage.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -26,6 +30,7 @@ public class AuthServiceImpl implements AuthService {
     private final ConducteurRepository conducteurRepository;
     private final PassagerRepository passagerRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
     @Override
     public InscriptionResponseDto registerConducteur(InscriptionConducteurRequestDto dto) {
@@ -95,6 +100,24 @@ public class AuthServiceImpl implements AuthService {
                 savedPassager.getId(),
                 savedPassager.getNom(),
                 savedPassager.getPrenom()
+        );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public LoginResponseDto login(LoginRequestDto dto) {
+        Utilisateur utilisateur = utilisateurRepository.findByEmail(dto.getEmail())
+                .orElseThrow(() -> new UnauthorizedException("Email ou mot de passe incorrect."));
+
+        if (!passwordEncoder.matches(dto.getPassword(), utilisateur.getMotDePasse())) {
+            throw new UnauthorizedException("Email ou mot de passe incorrect.");
+        }
+
+        return new LoginResponseDto(
+                jwtService.generateAccessToken(utilisateur),
+                "Bearer",
+                utilisateur.getEmail(),
+                utilisateur.getRole()
         );
     }
 }
