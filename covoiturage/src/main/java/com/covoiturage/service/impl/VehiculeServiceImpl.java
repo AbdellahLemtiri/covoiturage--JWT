@@ -69,7 +69,9 @@ public class VehiculeServiceImpl implements VehiculeService {
     @Override
     @Transactional(readOnly = true)
     public List<VehiculeResponseDto> findALl() {
-        return vehiculeRepository.findAll().stream()
+        Conducteur conducteur = getAuthenticatedConducteur();
+
+        return vehiculeRepository.findByConducteurId(conducteur.getId()).stream()
                 .map(vehiculeMapper::toResponseDto)
                 .toList();
     }
