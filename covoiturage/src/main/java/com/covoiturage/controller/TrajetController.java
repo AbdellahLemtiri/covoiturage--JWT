@@ -71,9 +71,8 @@ public class TrajetController {
     @PreAuthorize("hasRole('CONDUCTEUR')")
     @PatchMapping("/{id}/annuler")
     public TrajetResponseDto annulerTrajet(
-            @PathVariable Long id,
-            @RequestParam Long conducteurId
+            @PathVariable Long id
     ) {
-        return trajetService.annulerTrajet(id, conducteurId);
+        return trajetService.annulerTrajet(id);
     }
 }
