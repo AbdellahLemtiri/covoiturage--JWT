@@ -15,6 +15,7 @@ import com.covoiturage.repository.ConducteurRepository;
 import com.covoiturage.repository.ReservationRepository;
 import com.covoiturage.repository.TrajetRepository;
 import com.covoiturage.repository.VehiculeRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import com.covoiturage.service.impl.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -78,6 +81,16 @@ class TrajetServiceImplTest {
                 .build();
 
         departFutur = LocalDateTime.now().plusDays(3);
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("hamid@mail.com", null, List.of())
+        );
+        lenient().when(conducteurRepository.findByEmailIgnoreCase("hamid@mail.com")).thenReturn(Optional.of(hamid));
+    }
+
+    @AfterEach
+    void tearDown() {
+        SecurityContextHolder.clearContext();
     }
 
     @Test
@@ -88,9 +101,8 @@ class TrajetServiceImplTest {
                 new PointArretRequestDto("Casablanca", 1, departFutur.plusHours(1), new BigDecimal("40.00")),
                 new PointArretRequestDto("Marrakech", 2, departFutur.plusHours(4), new BigDecimal("120.00"))
         );
-        TrajetRequestDto request = new TrajetRequestDto(1L, 10L, 3, points);
+        TrajetRequestDto request = new TrajetRequestDto(10L, 3, points);
 
-        when(conducteurRepository.findById(1L)).thenReturn(Optional.of(hamid));
         when(vehiculeRepository.findById(10L)).thenReturn(Optional.of(daciaLogan));
         when(trajetMapper.toPointArretEntity(any())).thenAnswer(inv -> {
             PointArretRequestDto p = inv.getArgument(0);
@@ -128,9 +140,8 @@ class TrajetServiceImplTest {
                 new PointArretRequestDto("Rabat", 0, departFutur, BigDecimal.ZERO),
                 new PointArretRequestDto("Marrakech", 1, departFutur.plusHours(4), new BigDecimal("120.00"))
         );
-        TrajetRequestDto request = new TrajetRequestDto(1L, 10L, 5, points);
+        TrajetRequestDto request = new TrajetRequestDto(10L, 5, points);
 
-        when(conducteurRepository.findById(1L)).thenReturn(Optional.of(hamid));
         when(vehiculeRepository.findById(10L)).thenReturn(Optional.of(daciaLogan));
 
         assertThatThrownBy(() -> trajetService.create(request))
@@ -150,9 +161,8 @@ class TrajetServiceImplTest {
                 new PointArretRequestDto("Rabat", 0, departFutur, BigDecimal.ZERO),
                 new PointArretRequestDto("Marrakech", 1, departFutur.plusHours(4), new BigDecimal("120.00"))
         );
-        TrajetRequestDto request = new TrajetRequestDto(1L, 20L, 3, points);
+        TrajetRequestDto request = new TrajetRequestDto(20L, 3, points);
 
-        when(conducteurRepository.findById(1L)).thenReturn(Optional.of(hamid));
         when(vehiculeRepository.findById(20L)).thenReturn(Optional.of(vehiculeAutre));
 
         assertThatThrownBy(() -> trajetService.create(request))
@@ -173,7 +183,7 @@ class TrajetServiceImplTest {
 
         when(trajetRepository.findByIdWithDetails(100L)).thenReturn(Optional.of(trajet));
 
-        assertThatThrownBy(() -> trajetService.terminerTrajet(100L, 1L))
+        assertThatThrownBy(() -> trajetService.terminerTrajet(100L))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessageContaining("avant son heure de depart");
 
@@ -199,7 +209,7 @@ class TrajetServiceImplTest {
         when(trajetRepository.save(any(Trajet.class))).thenReturn(trajet);
         when(reservationRepository.sumPlacesConfirmeesByTrajetId(100L)).thenReturn(0);
 
-        trajetService.annulerTrajet(100L, 1L);
+        trajetService.annulerTrajet(100L);
 
         assertThat(trajet.getStatut()).isEqualTo(StatutTrajet.ANNULE);
         assertThat(res1.getStatut()).isEqualTo(StatutReservation.ANNULEE);
