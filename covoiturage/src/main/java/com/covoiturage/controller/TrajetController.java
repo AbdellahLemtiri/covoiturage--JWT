@@ -33,13 +33,11 @@ public class TrajetController {
         return trajetService.create(dto);
     }
 
-    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public TrajetResponseDto consulterDetailTrajet(@PathVariable Long id) {
         return trajetService.findByIdWithDetails(id);
     }
 
-    @PreAuthorize("isAuthenticated()")
     @GetMapping("/search")
     public Page<TrajetResponseDto> rechercherTrajets(
             @RequestParam String depart,
