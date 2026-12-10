@@ -3,6 +3,7 @@ package com.covoiturage.service.impl;
 import com.covoiturage.dto.request.InscriptionConducteurRequestDto;
 import com.covoiturage.dto.request.InscriptionPassagerRequestDto;
 import com.covoiturage.dto.request.LoginRequestDto;
+import com.covoiturage.dto.request.RefreshTokenRequestDto;
 import com.covoiturage.dto.response.InscriptionResponseDto;
 import com.covoiturage.dto.response.LoginResponseDto;
 import com.covoiturage.entity.Conducteur;
@@ -15,6 +16,7 @@ import com.covoiturage.repository.ConducteurRepository;
 import com.covoiturage.repository.PassagerRepository;
 import com.covoiturage.repository.UtilisateurRepository;
 import com.covoiturage.security.JwtService;
+import com.covoiturage.security.RefreshTokenService;
 import com.covoiturage.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -31,6 +33,7 @@ public class AuthServiceImpl implements AuthService {
     private final PassagerRepository passagerRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
 
     @Override
     public InscriptionResponseDto registerConducteur(InscriptionConducteurRequestDto dto) {
@@ -104,7 +107,6 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public LoginResponseDto login(LoginRequestDto dto) {
         Utilisateur utilisateur = utilisateurRepository.findByEmail(dto.getEmail())
                 .orElseThrow(() -> new UnauthorizedException("Email ou mot de passe incorrect."));
@@ -113,11 +115,35 @@ public class AuthServiceImpl implements AuthService {
             throw new UnauthorizedException("Email ou mot de passe incorrect.");
         }
 
+        String accessToken = jwtService.generateAccessToken(utilisateur);
+        String refreshToken = refreshTokenService.createRefreshToken(utilisateur);
+
         return new LoginResponseDto(
-                jwtService.generateAccessToken(utilisateur),
+                accessToken,
+                refreshToken,
                 "Bearer",
                 utilisateur.getEmail(),
                 utilisateur.getRole()
         );
+    }
+
+    @Override
+    public LoginResponseDto refresh(RefreshTokenRequestDto dto) {
+        RefreshTokenService.RotationResult rotation = refreshTokenService.rotateRefreshToken(dto.refreshToken());
+        Utilisateur utilisateur = rotation.utilisateur();
+        String newAccessToken = jwtService.generateAccessToken(utilisateur);
+
+        return new LoginResponseDto(
+                newAccessToken,
+                rotation.newRawRefreshToken(),
+                "Bearer",
+                utilisateur.getEmail(),
+                utilisateur.getRole()
+        );
+    }
+
+    @Override
+    public void logout(RefreshTokenRequestDto dto) {
+        refreshTokenService.revokeRefreshToken(dto.refreshToken());
     }
 }
