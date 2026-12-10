@@ -1,4 +1,7 @@
 $kind: http-request
-url: "{{baseUrl}}/trajets/1/reservations?conducteurId=1"
+url: "{{baseUrl}}/trajets/1/reservations"
 method: GET
 order: 5000
+headers:
+  - key: Authorization
+    value: "Bearer {{jwtToken}}"

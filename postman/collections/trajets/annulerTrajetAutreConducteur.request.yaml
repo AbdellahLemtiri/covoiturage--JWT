@@ -1,4 +1,7 @@
 $kind: http-request
-url: "{{baseUrl}}/trajets/1/annuler?conducteurId=2"
+url: "{{baseUrl}}/trajets/1/annuler"
 method: PATCH
 order: 11000
+headers:
+  - key: Authorization
+    value: "Bearer {{jwtToken}}"
