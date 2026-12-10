@@ -168,12 +168,13 @@ public class TrajetServiceImpl implements TrajetService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ReservationResponseDto> reservationsTrajet(Long trajetId, Long conducteurId) {
+    public List<ReservationResponseDto> reservationsTrajet(Long trajetId) {
         Trajet trajet = trajetRepository.findByIdWithDetails(trajetId)
                 .orElseThrow(() -> new ResourceNotFoundException("Trajet introuvable avec l'id : " + trajetId));
 
-        if (!trajet.getConducteur().getId().equals(conducteurId)) {
-            log.warn("Consultation reservations refusee  conducteur id={} sur trajet id={}", conducteurId, trajetId);
+        Conducteur conducteur = getAuthenticatedConducteur();
+        if (!trajet.getConducteur().getId().equals(conducteur.getId())) {
+            log.warn("Consultation reservations refusee conducteur id={} sur trajet id={}", conducteur.getId(), trajetId);
             throw new ForbiddenActionException("Vous ne pouvez consulter que les reservations de vos propres trajets");
         }
 
