@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -43,8 +44,8 @@ public class GlobalExceptionHandler {
         return buildProblemDetail(HttpStatus.BAD_REQUEST, "Requête invalide", ex.getMessage(), request.getRequestURI());
     }
 
-    @ExceptionHandler(ForbiddenActionException.class)
-    public ProblemDetail handleForbidden(ForbiddenActionException ex, HttpServletRequest request) {
+    @ExceptionHandler({ForbiddenActionException.class, AccessDeniedException.class})
+    public ProblemDetail handleForbidden(Exception ex, HttpServletRequest request) {
         log.warn("Accès refusé (403) sur {} : {}", request.getRequestURI(), ex.getMessage());
         return buildProblemDetail(HttpStatus.FORBIDDEN, "Action non autorisée", ex.getMessage(), request.getRequestURI());
     }
