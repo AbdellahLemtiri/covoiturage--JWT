@@ -29,5 +29,5 @@ public interface TrajetService {
 
     TrajetResponseDto terminerTrajet(Long trajetId);
 
-    TrajetResponseDto annulerTrajet(Long trajetId, Long conducteurId);
+    TrajetResponseDto annulerTrajet(Long trajetId);
 }
