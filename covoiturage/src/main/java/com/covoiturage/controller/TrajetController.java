@@ -55,10 +55,9 @@ public class TrajetController {
     @PreAuthorize("hasRole('CONDUCTEUR')")
     @GetMapping("/{id}/reservations")
     public List<ReservationResponseDto> consulterReservationsTrajet(
-            @PathVariable Long id,
-            @RequestParam Long conducteurId
+            @PathVariable Long id
     ) {
-        return trajetService.reservationsTrajet(id, conducteurId);
+        return trajetService.reservationsTrajet(id);
     }
 
     @PreAuthorize("hasRole('CONDUCTEUR')")
