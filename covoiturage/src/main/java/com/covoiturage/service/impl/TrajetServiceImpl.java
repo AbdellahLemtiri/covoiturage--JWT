@@ -12,6 +12,8 @@ import java.util.Set;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +31,7 @@ import com.covoiturage.exception.BadRequestException;
 import com.covoiturage.exception.BusinessRuleException;
 import com.covoiturage.exception.ForbiddenActionException;
 import com.covoiturage.exception.ResourceNotFoundException;
+import com.covoiturage.exception.UnauthorizedException;
 import com.covoiturage.mapper.ReservationMapper;
 import com.covoiturage.mapper.TrajetMapper;
 import com.covoiturage.repository.ConducteurRepository;
@@ -56,8 +59,7 @@ public class TrajetServiceImpl implements TrajetService {
 
     @Override
     public TrajetResponseDto create(TrajetRequestDto dto) {
-        Conducteur conducteur = conducteurRepository.findById(dto.conducteurId())
-                .orElseThrow(() -> new ResourceNotFoundException("Conducteur introuvable avec l'id : " + dto.conducteurId()));
+        Conducteur conducteur = getAuthenticatedConducteur();
 
         Vehicule vehicule = vehiculeRepository.findById(dto.vehiculeId())
                 .orElseThrow(() -> new ResourceNotFoundException("Vehicule introuvable avec l'id : " + dto.vehiculeId()));
@@ -318,5 +320,17 @@ public class TrajetServiceImpl implements TrajetService {
         return pArrivee.getPrixDepuisDepart()
                 .subtract(pDepart.getPrixDepuisDepart())
                 .setScale(2, java.math.RoundingMode.HALF_UP);
+    }
+
+    private Conducteur getAuthenticatedConducteur() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getPrincipal())) {
+            throw new UnauthorizedException("Authentification requise");
+        }
+
+        return conducteurRepository.findByEmailIgnoreCase(authentication.getName())
+                .orElseThrow(() -> new ForbiddenActionException(
+                        "L'utilisateur authentifie n'est pas un conducteur"));
     }
 }
