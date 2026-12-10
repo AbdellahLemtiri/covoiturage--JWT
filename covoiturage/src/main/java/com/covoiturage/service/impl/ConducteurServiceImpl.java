@@ -3,13 +3,18 @@ package com.covoiturage.service.impl;
 import com.covoiturage.dto.request.ConducteurRequestDto;
 import com.covoiturage.dto.response.ConducteurResponseDto;
 import com.covoiturage.entity.Conducteur;
+import com.covoiturage.entity.Utilisateur;
 import com.covoiturage.exception.BusinessRuleException;
+import com.covoiturage.exception.ForbiddenActionException;
 import com.covoiturage.exception.ResourceNotFoundException;
 import com.covoiturage.mapper.ConducteurMapper;
 import com.covoiturage.repository.ConducteurRepository;
+import com.covoiturage.repository.UtilisateurRepository;
 import com.covoiturage.service.ConducteurService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +27,7 @@ public class ConducteurServiceImpl implements ConducteurService {
 
     private final ConducteurMapper conducteurMapper;
     private final ConducteurRepository conducteurRepository;
+    private final UtilisateurRepository utilisateurRepository;
 
     @Override
     public ConducteurResponseDto create(ConducteurRequestDto dto) {
@@ -44,6 +50,7 @@ public class ConducteurServiceImpl implements ConducteurService {
     @Override
     @Transactional(readOnly = true)
     public ConducteurResponseDto findById(Long id) {
+        verifyOwnership(id);
         Conducteur conducteur = conducteurRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Conducteur introuvable avec l'identifiant : " + id));
         return conducteurMapper.toResponseDto(conducteur);
@@ -59,6 +66,7 @@ public class ConducteurServiceImpl implements ConducteurService {
 
     @Override
     public ConducteurResponseDto update(Long id, ConducteurRequestDto dto) {
+        verifyOwnership(id);
         Conducteur conducteur = conducteurRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Conducteur introuvable avec l'identifiant : " + id));
 
@@ -87,12 +95,28 @@ public class ConducteurServiceImpl implements ConducteurService {
 
     @Override
     public void delete(Long id) {
+        verifyOwnership(id);
         Conducteur conducteur = conducteurRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Conducteur introuvable avec l'identifiant : " + id));
         conducteurRepository.delete(conducteur);
 
         log.info("Conduceteur supprimé avec succès (id={})", id);
 
+    }
+
+    private void verifyOwnership(Long conducteurId) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            return;
+        }
+        String email = authentication.getName();
+        Utilisateur utilisateur = utilisateurRepository.findByEmail(email)
+                .orElseThrow(() -> new ForbiddenActionException("Utilisateur authentifié introuvable"));
+
+        if (utilisateur.getConducteur() == null || !utilisateur.getConducteur().getId().equals(conducteurId)) {
+            log.warn("Accès refusé : l'utilisateur {} tente d'accéder au conducteur id={}", email, conducteurId);
+            throw new ForbiddenActionException("Vous ne pouvez accéder qu'à votre propre profil conducteur");
+        }
     }
 
     @Override
