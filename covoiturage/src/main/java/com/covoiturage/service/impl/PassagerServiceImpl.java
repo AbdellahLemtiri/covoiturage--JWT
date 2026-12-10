@@ -4,15 +4,20 @@ import com.covoiturage.dto.request.PassagerRequestDto;
 import com.covoiturage.dto.response.PassagerResponseDto;
 import com.covoiturage.dto.response.ReservationResponseDto;
 import com.covoiturage.entity.Passager;
+import com.covoiturage.entity.Utilisateur;
 import com.covoiturage.exception.BusinessRuleException;
+import com.covoiturage.exception.ForbiddenActionException;
 import com.covoiturage.exception.ResourceNotFoundException;
 import com.covoiturage.mapper.PassagerMapper;
 import com.covoiturage.mapper.ReservationMapper;
 import com.covoiturage.repository.PassagerRepository;
 import com.covoiturage.repository.ReservationRepository;
+import com.covoiturage.repository.UtilisateurRepository;
 import com.covoiturage.service.PassagerService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +31,7 @@ public class PassagerServiceImpl implements PassagerService {
 
     private final PassagerRepository passagerRepository;
     private final ReservationRepository reservationRepository;
+    private final UtilisateurRepository utilisateurRepository;
     private final PassagerMapper passagerMapper;
     private final ReservationMapper reservationMapper;
 
@@ -44,6 +50,7 @@ public class PassagerServiceImpl implements PassagerService {
     @Override
     @Transactional(readOnly = true)
     public PassagerResponseDto findById(Long id) {
+        verifyOwnership(id);
         Passager passager = getPassagerOrThrow(id);
         return passagerMapper.toResponseDto(passager);
     }
@@ -58,6 +65,7 @@ public class PassagerServiceImpl implements PassagerService {
 
     @Override
     public PassagerResponseDto update(Long id, PassagerRequestDto dto) {
+        verifyOwnership(id);
         Passager passager = getPassagerOrThrow(id);
 
         boolean emailPrisParAutre = passagerRepository.findAll().stream()
@@ -75,6 +83,7 @@ public class PassagerServiceImpl implements PassagerService {
 
     @Override
     public void delete(Long id) {
+        verifyOwnership(id);
         Passager passager = getPassagerOrThrow(id);
         passagerRepository.delete(passager);
         log.info("Passager supprimé avec succès (id={})", id);
@@ -91,6 +100,7 @@ public class PassagerServiceImpl implements PassagerService {
     @Override
     @Transactional(readOnly = true)
     public List<ReservationResponseDto> findReservationsByPassagerId(Long passagerId) {
+        verifyOwnership(passagerId);
         getPassagerOrThrow(passagerId);
         return reservationRepository.findByPassagerIdWithDetails(passagerId).stream()
                 .map(res -> {
@@ -99,6 +109,18 @@ public class PassagerServiceImpl implements PassagerService {
                     return reservationMapper.toResponseDto(res, placesRestantes);
                 })
                 .toList();
+    }
+
+    private void verifyOwnership(Long passagerId) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String email = authentication.getName();
+        Utilisateur utilisateur = utilisateurRepository.findByEmail(email)
+                .orElseThrow(() -> new ForbiddenActionException("Utilisateur authentifié introuvable"));
+
+        if (utilisateur.getPassager() == null || !utilisateur.getPassager().getId().equals(passagerId)) {
+            log.warn("Accès refusé : l'utilisateur {} tente d'accéder au passager id={}", email, passagerId);
+            throw new ForbiddenActionException("Vous ne pouvez accéder qu'à votre propre profil passager");
+        }
     }
 
     private Passager getPassagerOrThrow(Long id) {
