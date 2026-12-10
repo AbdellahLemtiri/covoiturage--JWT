@@ -63,10 +63,9 @@ public class TrajetController {
     @PreAuthorize("hasRole('CONDUCTEUR')")
     @PatchMapping("/{id}/terminer")
     public TrajetResponseDto terminerTrajet(
-            @PathVariable Long id,
-            @RequestParam Long conducteurId
+            @PathVariable Long id
     ) {
-        return trajetService.terminerTrajet(id, conducteurId);
+        return trajetService.terminerTrajet(id);
     }
 
     @PreAuthorize("hasRole('CONDUCTEUR')")

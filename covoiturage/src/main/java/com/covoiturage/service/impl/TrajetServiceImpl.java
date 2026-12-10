@@ -188,11 +188,12 @@ public class TrajetServiceImpl implements TrajetService {
 
 
     @Override
-    public TrajetResponseDto terminerTrajet(Long trajetId, Long conducteurId) {
+    public TrajetResponseDto terminerTrajet(Long trajetId) {
         Trajet trajet = trajetRepository.findByIdWithDetails(trajetId)
                 .orElseThrow(() -> new ResourceNotFoundException("Trajet introuvable avec l'id : " + trajetId));
 
-        verifierProprietaire(trajet, conducteurId);
+        Conducteur conducteur = getAuthenticatedConducteur();
+        verifierProprietaire(trajet, conducteur.getId());
         verifierStatutModifiable(trajet);
 
         if (LocalDateTime.now().isBefore(trajet.getDateDepart())) {
@@ -203,7 +204,7 @@ public class TrajetServiceImpl implements TrajetService {
 
         trajet.setStatut(StatutTrajet.TERMINE);
         Trajet updated = trajetRepository.save(trajet);
-        log.info("Trajet id={} marque comme TERMINE par conducteur id={}", trajetId, conducteurId);
+        log.info("Trajet id={} marque comme TERMINE par conducteur id={}", trajetId, conducteur.getId());
 
         return trajetMapper.toResponseDto(updated, calculerPlacesRestantes(updated), null);
     }
