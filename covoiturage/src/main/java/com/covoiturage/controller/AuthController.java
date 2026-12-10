@@ -3,6 +3,7 @@ package com.covoiturage.controller;
 import com.covoiturage.dto.request.InscriptionConducteurRequestDto;
 import com.covoiturage.dto.request.InscriptionPassagerRequestDto;
 import com.covoiturage.dto.request.LoginRequestDto;
+import com.covoiturage.dto.request.RefreshTokenRequestDto;
 import com.covoiturage.dto.response.InscriptionResponseDto;
 import com.covoiturage.dto.response.LoginResponseDto;
 import com.covoiturage.service.AuthService;
@@ -40,5 +41,18 @@ public class AuthController {
     public ResponseEntity<LoginResponseDto> login(
             @Valid @RequestBody LoginRequestDto dto) {
         return ResponseEntity.ok(authService.login(dto));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<LoginResponseDto> refresh(
+            @Valid @RequestBody RefreshTokenRequestDto dto) {
+        return ResponseEntity.ok(authService.refresh(dto));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(
+            @Valid @RequestBody RefreshTokenRequestDto dto) {
+        authService.logout(dto);
+        return ResponseEntity.noContent().build();
     }
 }
