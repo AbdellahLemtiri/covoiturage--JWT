@@ -12,6 +12,8 @@ import java.util.Set;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +31,7 @@ import com.covoiturage.exception.BadRequestException;
 import com.covoiturage.exception.BusinessRuleException;
 import com.covoiturage.exception.ForbiddenActionException;
 import com.covoiturage.exception.ResourceNotFoundException;
+import com.covoiturage.exception.UnauthorizedException;
 import com.covoiturage.mapper.ReservationMapper;
 import com.covoiturage.mapper.TrajetMapper;
 import com.covoiturage.repository.ConducteurRepository;
@@ -56,8 +59,7 @@ public class TrajetServiceImpl implements TrajetService {
 
     @Override
     public TrajetResponseDto create(TrajetRequestDto dto) {
-        Conducteur conducteur = conducteurRepository.findById(dto.conducteurId())
-                .orElseThrow(() -> new ResourceNotFoundException("Conducteur introuvable avec l'id : " + dto.conducteurId()));
+        Conducteur conducteur = getAuthenticatedConducteur();
 
         Vehicule vehicule = vehiculeRepository.findById(dto.vehiculeId())
                 .orElseThrow(() -> new ResourceNotFoundException("Vehicule introuvable avec l'id : " + dto.vehiculeId()));
@@ -166,12 +168,13 @@ public class TrajetServiceImpl implements TrajetService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ReservationResponseDto> reservationsTrajet(Long trajetId, Long conducteurId) {
+    public List<ReservationResponseDto> reservationsTrajet(Long trajetId) {
         Trajet trajet = trajetRepository.findByIdWithDetails(trajetId)
                 .orElseThrow(() -> new ResourceNotFoundException("Trajet introuvable avec l'id : " + trajetId));
 
-        if (!trajet.getConducteur().getId().equals(conducteurId)) {
-            log.warn("Consultation reservations refusee  conducteur id={} sur trajet id={}", conducteurId, trajetId);
+        Conducteur conducteur = getAuthenticatedConducteur();
+        if (!trajet.getConducteur().getId().equals(conducteur.getId())) {
+            log.warn("Consultation reservations refusee conducteur id={} sur trajet id={}", conducteur.getId(), trajetId);
             throw new ForbiddenActionException("Vous ne pouvez consulter que les reservations de vos propres trajets");
         }
 
@@ -185,11 +188,12 @@ public class TrajetServiceImpl implements TrajetService {
 
 
     @Override
-    public TrajetResponseDto terminerTrajet(Long trajetId, Long conducteurId) {
+    public TrajetResponseDto terminerTrajet(Long trajetId) {
         Trajet trajet = trajetRepository.findByIdWithDetails(trajetId)
                 .orElseThrow(() -> new ResourceNotFoundException("Trajet introuvable avec l'id : " + trajetId));
 
-        verifierProprietaire(trajet, conducteurId);
+        Conducteur conducteur = getAuthenticatedConducteur();
+        verifierProprietaire(trajet, conducteur.getId());
         verifierStatutModifiable(trajet);
 
         if (LocalDateTime.now().isBefore(trajet.getDateDepart())) {
@@ -200,7 +204,7 @@ public class TrajetServiceImpl implements TrajetService {
 
         trajet.setStatut(StatutTrajet.TERMINE);
         Trajet updated = trajetRepository.save(trajet);
-        log.info("Trajet id={} marque comme TERMINE par conducteur id={}", trajetId, conducteurId);
+        log.info("Trajet id={} marque comme TERMINE par conducteur id={}", trajetId, conducteur.getId());
 
         return trajetMapper.toResponseDto(updated, calculerPlacesRestantes(updated), null);
     }
@@ -209,11 +213,12 @@ public class TrajetServiceImpl implements TrajetService {
 
 
     @Override
-    public TrajetResponseDto annulerTrajet(Long trajetId, Long conducteurId) {
+    public TrajetResponseDto annulerTrajet(Long trajetId) {
         Trajet trajet = trajetRepository.findByIdWithDetails(trajetId)
                 .orElseThrow(() -> new ResourceNotFoundException("Trajet introuvable avec l'id : " + trajetId));
 
-        verifierProprietaire(trajet, conducteurId);
+        Conducteur conducteur = getAuthenticatedConducteur();
+        verifierProprietaire(trajet, conducteur.getId());
         verifierStatutModifiable(trajet);
 
         trajet.setStatut(StatutTrajet.ANNULE);
@@ -318,5 +323,17 @@ public class TrajetServiceImpl implements TrajetService {
         return pArrivee.getPrixDepuisDepart()
                 .subtract(pDepart.getPrixDepuisDepart())
                 .setScale(2, java.math.RoundingMode.HALF_UP);
+    }
+
+    private Conducteur getAuthenticatedConducteur() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getPrincipal())) {
+            throw new UnauthorizedException("Authentification requise");
+        }
+
+        return conducteurRepository.findByEmailIgnoreCase(authentication.getName())
+                .orElseThrow(() -> new ForbiddenActionException(
+                        "L'utilisateur authentifie n'est pas un conducteur"));
     }
 }

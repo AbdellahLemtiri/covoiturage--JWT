@@ -25,9 +25,9 @@ public interface TrajetService {
             Pageable pageable
     );
 
-    List<ReservationResponseDto> reservationsTrajet(Long trajetId, Long conducteurId);
+    List<ReservationResponseDto> reservationsTrajet(Long trajetId);
 
-    TrajetResponseDto terminerTrajet(Long trajetId, Long conducteurId);
+    TrajetResponseDto terminerTrajet(Long trajetId);
 
-    TrajetResponseDto annulerTrajet(Long trajetId, Long conducteurId);
+    TrajetResponseDto annulerTrajet(Long trajetId);
 }

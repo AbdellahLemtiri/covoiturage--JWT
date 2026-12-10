@@ -2,3 +2,6 @@ $kind: http-request
 url: "{{baseUrl}}/trajets/search?depart=Settat&arrivee=Marrakech&date=2026-12-01&prixMax=60&placesMin=1&page=0&size=10"
 method: GET
 order: 3000
+headers:
+  - key: Authorization
+    value: "Bearer {{jwtToken}}"

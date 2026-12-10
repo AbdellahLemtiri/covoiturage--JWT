@@ -1,17 +1,18 @@
 $kind: http-request
 url: "{{baseUrl}}/trajets"
 method: POST
-order: 9000
+order: 7000
 headers:
   - key: Content-Type
     value: application/json
+  - key: Authorization
+    value: "Bearer {{jwtToken}}"
 body:
   type: json
   content: |-
     {
-      "conducteurId": 1,
       "vehiculeId": 1,
-      "placesProposees": 3,
+      "placesProposees": 5,
       "pointsArret": [
         {
           "ville": "Rabat",
@@ -20,16 +21,10 @@ body:
           "prixDepuisDepart": 0.00
         },
         {
-          "ville": "Casablanca",
+          "ville": "Marrakech",
           "ordre": 1,
-          "heurePassage": "2026-12-01T18:15:00",
-          "prixDepuisDepart": 80.00
-        },
-        {
-          "ville": "Settat",
-          "ordre": 2,
-          "heurePassage": "2026-12-01T19:15:00",
-          "prixDepuisDepart": 50.00
+          "heurePassage": "2026-12-01T21:30:00",
+          "prixDepuisDepart": 120.00
         }
       ]
     }
