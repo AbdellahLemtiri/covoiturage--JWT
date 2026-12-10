@@ -213,11 +213,12 @@ public class TrajetServiceImpl implements TrajetService {
 
 
     @Override
-    public TrajetResponseDto annulerTrajet(Long trajetId, Long conducteurId) {
+    public TrajetResponseDto annulerTrajet(Long trajetId) {
         Trajet trajet = trajetRepository.findByIdWithDetails(trajetId)
                 .orElseThrow(() -> new ResourceNotFoundException("Trajet introuvable avec l'id : " + trajetId));
 
-        verifierProprietaire(trajet, conducteurId);
+        Conducteur conducteur = getAuthenticatedConducteur();
+        verifierProprietaire(trajet, conducteur.getId());
         verifierStatutModifiable(trajet);
 
         trajet.setStatut(StatutTrajet.ANNULE);
