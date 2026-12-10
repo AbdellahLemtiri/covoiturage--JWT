@@ -8,9 +8,6 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 
 public record TrajetRequestDto(
-        @NotNull(message = "L'identifiant du conducteur est obligatoire")
-        Long conducteurId,
-
         @NotNull(message = "L'identifiant du véhicule est obligatoire")
         Long vehiculeId,
 

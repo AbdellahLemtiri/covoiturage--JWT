@@ -1,0 +1,7 @@
+$kind: http-request
+url: "{{baseUrl}}/trajets/1/terminer"
+method: PATCH
+order: 10000
+headers:
+  - key: Authorization
+    value: "Bearer {{jwtToken}}"

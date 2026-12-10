@@ -2,3 +2,6 @@ $kind: collection
 variables:
   - key: baseUrl
     value: http://localhost:8080/api
+  - key: jwtToken
+    value: "{{json_web_token_0vqu}}"
+    disabled: false
