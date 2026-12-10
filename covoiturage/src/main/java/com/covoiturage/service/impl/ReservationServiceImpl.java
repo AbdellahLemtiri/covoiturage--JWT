@@ -13,9 +13,12 @@ import com.covoiturage.mapper.ReservationMapper;
 import com.covoiturage.repository.PassagerRepository;
 import com.covoiturage.repository.ReservationRepository;
 import com.covoiturage.repository.TrajetRepository;
+import com.covoiturage.repository.UtilisateurRepository;
 import com.covoiturage.service.ReservationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,12 +37,13 @@ public class ReservationServiceImpl implements ReservationService {
     private final ReservationRepository reservationRepository;
     private final PassagerRepository passagerRepository;
     private final TrajetRepository trajetRepository;
+    private final UtilisateurRepository utilisateurRepository;
     private final ReservationMapper reservationMapper;
 
 
     @Override
     public ReservationResponseDto reserver(ReservationRequestDto dto) {
-
+        verifyOwnership(dto.passagerId());
         Passager passager = passagerRepository.findById(dto.passagerId()).orElseThrow(() -> new ResourceNotFoundException("Passager introuvable avec l'id : " + dto.passagerId()));
 
         Trajet trajet = trajetRepository.findByIdWithDetails(dto.trajetId()).orElseThrow(() -> new ResourceNotFoundException("Trajet introuvable avec l'id : " + dto.trajetId()));
@@ -94,6 +98,7 @@ public class ReservationServiceImpl implements ReservationService {
     @Override
     @Transactional(readOnly = true)
     public ReservationResponseDto consulterReservation(Long id, Long passagerId) {
+        verifyOwnership(passagerId);
         Reservation reservation = reservationRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Réservation introuvable avec l'id : " + id));
 
         if (!reservation.getPassager().getId().equals(passagerId)) {
@@ -109,6 +114,7 @@ public class ReservationServiceImpl implements ReservationService {
     @Override
     @Transactional(readOnly = true)
     public List<ReservationResponseDto> findByPassager(Long passagerId) {
+        verifyOwnership(passagerId);
         if (!passagerRepository.existsById(passagerId)) {
             throw new ResourceNotFoundException("Passager introuvable avec l'id : " + passagerId);
         }
@@ -119,6 +125,7 @@ public class ReservationServiceImpl implements ReservationService {
 
     @Override
     public void annulerReservation(Long reservationId, Long passagerId) {
+        verifyOwnership(passagerId);
         Reservation reservation = reservationRepository.findById(reservationId).orElseThrow(() -> new ResourceNotFoundException("Réservation introuvable avec l'id : " + reservationId));
         if (!reservation.getPassager().getId().equals(passagerId)) {
             log.warn("Annulation réservation refusée  passager id={} sur réservation id={}", passagerId, reservationId);
@@ -150,6 +157,21 @@ public class ReservationServiceImpl implements ReservationService {
 
 
     /// //////////utils////////////////////////
+
+    private void verifyOwnership(Long passagerId) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            return;
+        }
+        String email = authentication.getName();
+        Utilisateur utilisateur = utilisateurRepository.findByEmail(email)
+                .orElseThrow(() -> new ForbiddenActionException("Utilisateur authentifié introuvable"));
+
+        if (utilisateur.getPassager() == null || !utilisateur.getPassager().getId().equals(passagerId)) {
+            log.warn("Accès refusé : l'utilisateur {} tente d'accéder aux réservations du passager id={}", email, passagerId);
+            throw new ForbiddenActionException("Vous ne pouvez accéder qu'à vos propres réservations");
+        }
+    }
 
     private PointArret trouverPointArretParVille(Trajet trajet, String ville, String typePoint) {
         return trajet.getPointsArret().stream().filter(pa -> pa.getVille().equalsIgnoreCase(ville.trim())).findFirst().orElseThrow(() -> new BadRequestException("La ville de " + typePoint + " '" + ville + "' ne fait pas partie du parcours de ce trajet"));
