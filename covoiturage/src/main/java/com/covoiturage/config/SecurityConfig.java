@@ -1,7 +1,8 @@
 package com.covoiturage.config;
 
 import com.covoiturage.security.JwtAuthenticationFilter;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.covoiturage.security.LoggingMdcFilter;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -61,7 +62,8 @@ public class SecurityConfig {
                                     "Action non autorisée",
                                     "Accès refusé : vous n'avez pas les permissions nécessaires");
                         }))
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(new LoggingMdcFilter(), JwtAuthenticationFilter.class);
 
         return http.build();
     }
