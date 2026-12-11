@@ -17,6 +17,7 @@ import com.covoiturage.repository.UtilisateurRepository;
 import com.covoiturage.service.ReservationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -44,6 +45,7 @@ public class ReservationServiceImpl implements ReservationService {
     @Override
     public ReservationResponseDto reserver(ReservationRequestDto dto) {
         verifyOwnership(dto.passagerId());
+        MDC.put("trajetId", String.valueOf(dto.trajetId()));
         Passager passager = passagerRepository.findById(dto.passagerId()).orElseThrow(() -> new ResourceNotFoundException("Passager introuvable avec l'id : " + dto.passagerId()));
 
         Trajet trajet = trajetRepository.findByIdWithDetails(dto.trajetId()).orElseThrow(() -> new ResourceNotFoundException("Trajet introuvable avec l'id : " + dto.trajetId()));
@@ -80,6 +82,7 @@ public class ReservationServiceImpl implements ReservationService {
         Reservation reservation = Reservation.builder().passager(passager).trajet(trajet).pointMontee(pointMontee).pointDescente(pointDescente).nombrePlaces(dto.nombrePlaces()).montantTotal(montantTotal).dateReservation(LocalDateTime.now()).statut(StatutReservation.CONFIRMEE).build();
 
         Reservation savedReservation = reservationRepository.save(reservation);
+        MDC.put("reservationId", String.valueOf(savedReservation.getId()));
 
         int nouvellesPlacesRestantes = placesRestantes - dto.nombrePlaces();
         if (nouvellesPlacesRestantes == 0) {
@@ -126,7 +129,9 @@ public class ReservationServiceImpl implements ReservationService {
     @Override
     public void annulerReservation(Long reservationId, Long passagerId) {
         verifyOwnership(passagerId);
+        MDC.put("reservationId", String.valueOf(reservationId));
         Reservation reservation = reservationRepository.findById(reservationId).orElseThrow(() -> new ResourceNotFoundException("Réservation introuvable avec l'id : " + reservationId));
+        MDC.put("trajetId", String.valueOf(reservation.getTrajet().getId()));
         if (!reservation.getPassager().getId().equals(passagerId)) {
             log.warn("Annulation réservation refusée  passager id={} sur réservation id={}", passagerId, reservationId);
             throw new ForbiddenActionException("Vous ne pouvez annuler que vos propres réservations");

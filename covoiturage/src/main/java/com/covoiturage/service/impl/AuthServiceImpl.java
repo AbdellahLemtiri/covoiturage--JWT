@@ -19,10 +19,12 @@ import com.covoiturage.security.JwtService;
 import com.covoiturage.security.RefreshTokenService;
 import com.covoiturage.service.AuthService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -109,14 +111,19 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public LoginResponseDto login(LoginRequestDto dto) {
         Utilisateur utilisateur = utilisateurRepository.findByEmail(dto.getEmail())
-                .orElseThrow(() -> new UnauthorizedException("Email ou mot de passe incorrect."));
+                .orElseThrow(() -> {
+                    log.warn("Échec login (401) : email inconnu ({})", dto.getEmail());
+                    return new UnauthorizedException("Email ou mot de passe incorrect.");
+                });
 
         if (!passwordEncoder.matches(dto.getPassword(), utilisateur.getMotDePasse())) {
+            log.warn("Échec login (401) : mot de passe incorrect pour {}", dto.getEmail());
             throw new UnauthorizedException("Email ou mot de passe incorrect.");
         }
 
         String accessToken = jwtService.generateAccessToken(utilisateur);
         String refreshToken = refreshTokenService.createRefreshToken(utilisateur);
+        log.info("Login réussi pour {} (role={})", utilisateur.getEmail(), utilisateur.getRole());
 
         return new LoginResponseDto(
                 accessToken,
@@ -132,6 +139,7 @@ public class AuthServiceImpl implements AuthService {
         RefreshTokenService.RotationResult rotation = refreshTokenService.rotateRefreshToken(dto.refreshToken());
         Utilisateur utilisateur = rotation.utilisateur();
         String newAccessToken = jwtService.generateAccessToken(utilisateur);
+        log.info("Refresh token renouvelé avec rotation pour {} (role={})", utilisateur.getEmail(), utilisateur.getRole());
 
         return new LoginResponseDto(
                 newAccessToken,
@@ -145,5 +153,6 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public void logout(RefreshTokenRequestDto dto) {
         refreshTokenService.revokeRefreshToken(dto.refreshToken());
+        log.info("Logout effectué : refresh token révoqué");
     }
 }
