@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/trajets"
+method: POST
+order: 15000
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Authorization
+    value: Bearer {{passagerAccessToken}}
+body:
+  type: json
+  content: |-
+    {
+      "vehiculeId": 1,
+      "placesProposees": 3,
+      "pointsArret": [
+        {"ville": "Casablanca", "ordre": 0, "heurePassage": "2027-01-10T08:00:00", "prixDepuisDepart": 0},
+        {"ville": "Marrakech", "ordre": 1, "heurePassage": "2027-01-10T11:00:00", "prixDepuisDepart": 100}
+      ]
+    }

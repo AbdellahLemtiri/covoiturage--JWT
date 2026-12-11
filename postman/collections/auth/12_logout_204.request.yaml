@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/logout"
+method: POST
+order: 12000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "refreshToken": "{{refreshToken}}"
+    }

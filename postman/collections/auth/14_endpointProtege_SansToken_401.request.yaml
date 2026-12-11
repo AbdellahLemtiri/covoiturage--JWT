@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/vehicules"
+method: GET
+order: 14000

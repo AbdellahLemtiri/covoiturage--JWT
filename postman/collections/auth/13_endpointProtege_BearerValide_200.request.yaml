@@ -1,0 +1,7 @@
+$kind: http-request
+url: "{{baseUrl}}/vehicules"
+method: GET
+order: 13000
+headers:
+  - key: Authorization
+    value: Bearer {{accessToken}}
