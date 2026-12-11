@@ -81,6 +81,13 @@
             <optional>true</optional>
         </dependency>
 
+        <!-- Structured JSON Logging for ELK -->
+        <dependency>
+            <groupId>net.logstash.logback</groupId>
+            <artifactId>logstash-logback-encoder</artifactId>
+            <version>8.0</version>
+        </dependency>
+
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
